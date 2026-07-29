@@ -1,0 +1,69 @@
+# S3 Bucket Configuration - Remote State Backend
+# Bucket: fara-terraform-state-bucket
+# Generated for Lab M4.03
+
+Bucket Name: fara-terraform-state-bucket
+Region: us-east-1
+Purpose: Terraform Remote State Storage
+
+=== Configuration ===
+
+1. Versioning:
+   Status: Enabled
+   Purpose: Track state changes, enable recovery
+   Resource: aws_s3_bucket_versioning.terraform_state
+
+2. Encryption:
+   Type: Server-Side Encryption with Amazon S3 managed keys (SSE-S3)
+   Algorithm: AES256
+   Encrypt Parameter in Backend: true
+   Resource: aws_s3_bucket_server_side_encryption_configuration.terraform_state
+   Rule:
+     apply_server_side_encryption_by_default:
+       sse_algorithm: AES256
+
+3. Public Access Block (Security Best Practice):
+   block_public_acls: true
+   block_public_policy: true
+   ignore_public_acls: true
+   restrict_public_buckets: true
+   Resource: aws_s3_bucket_public_access_block.terraform_state
+
+4. Lifecycle Protection:
+   prevent_destroy: true
+   Purpose: Prevent accidental deletion of state file
+
+5. Tags:
+   Name: Terraform State Bucket
+   Environment: Shared
+   ManagedBy: Terraform
+   Owner: Faramarz
+
+6. Backend Usage:
+   backend "s3" {
+     bucket = "fara-terraform-state-bucket"
+     key    = "main-project/terraform.tfstate"
+     region = "us-east-1"
+     encrypt = true
+     dynamodb_table = "terraform-state-locks"
+   }
+
+7. State Files Stored:
+   - main-project/terraform.tfstate (current)
+   - Contains state for:
+     * fara-local-project-example-bucket
+     * another-fara-example-bucket
+
+=== Verification Commands ===
+
+# Check bucket exists
+aws s3 ls | grep fara-terraform-state-bucket
+aws s3api get-bucket-versioning --bucket fara-terraform-state-bucket
+aws s3api get-bucket-encryption --bucket fara-terraform-state-bucket
+aws s3api get-public-access-block --bucket fara-terraform-state-bucket
+
+# List state versions
+aws s3api list-object-versions --bucket fara-terraform-state-bucket --prefix main-project/terraform.tfstate
+
+# List state files
+aws s3 ls s3://fara-terraform-state-bucket/main-project/

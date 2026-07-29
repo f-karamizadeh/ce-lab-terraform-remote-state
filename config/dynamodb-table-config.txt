@@ -1,0 +1,97 @@
+# DynamoDB Table Configuration - Terraform State Locking
+# Table: terraform-state-locks
+# Generated for Lab M4.03
+# Associated S3 Bucket: fara-terraform-state-bucket
+
+Table Name: terraform-state-locks
+Region: us-east-1
+Purpose: State locking to prevent concurrent terraform apply operations
+
+=== Configuration ===
+
+1. Basic Settings:
+   Billing Mode: PAY_PER_REQUEST (On-Demand)
+   Hash Key: LockID
+   Hash Key Type: S (String)
+   Range Key: None
+
+2. Attribute Definition:
+   Attribute:
+     Name: LockID
+     Type: S (String)
+   Example LockID Value:
+     "fara-terraform-state-bucket/main-project/terraform.tfstate"
+     Format: <bucket-name>/<key-path>
+
+3. Tags:
+   Name: Terraform State Locks
+   Environment: Shared
+   ManagedBy: Terraform
+
+4. Terraform Resource Definition:
+   resource "aws_dynamodb_table" "terraform_locks" {
+     name         = "terraform-state-locks"
+     billing_mode = "PAY_PER_REQUEST"
+     hash_key     = "LockID"
+     
+     attribute {
+       name = "LockID"
+       type = "S"
+     }
+     
+     tags = {
+       Name        = "Terraform State Locks"
+       Environment = "Shared"
+       ManagedBy   = "Terraform"
+     }
+   }
+
+5. How Locking Works:
+   - When terraform apply/plan starts, Terraform creates an item in this table
+   - LockID = S3 bucket + state file path
+   - If another user tries to run terraform while locked:
+     Error: Error acquiring the state lock
+     ConditionalCheckFailedException
+   - When operation finishes, lock item is deleted
+   - If process crashes, lock remains -> use terraform force-unlock <ID>
+
+6. Example Lock Item (when locked):
+   {
+     "LockID": {
+       "S": "fara-terraform-state-bucket/main-project/terraform.tfstate"
+     },
+     "Info": {
+       "S": "{\"ID\":\"abc123-def456\",\"Operation\":\"OperationTypeApply\",\"Who\":\"fara@hostname\",\"Version\":\"1.6.0\",\"Created\":\"2026-07-28T23:00:00Z\",\"Path\":\"fara-terraform-state-bucket/main-project/terraform.tfstate\"}"
+     }
+   }
+
+=== Verification Commands ===
+
+# Check table exists
+aws dynamodb describe-table --table-name terraform-state-locks
+
+# Scan for active locks (empty when no operation running)
+aws dynamodb scan --table-name terraform-state-locks
+
+# Check table status
+aws dynamodb describe-table --table-name terraform-state-locks --query 'Table.TableStatus'
+
+# Example output when unlocked:
+# {
+#   "Items": [],
+#   "Count": 0
+# }
+
+# If stuck, force unlock (use carefully):
+# terraform force-unlock <LOCK_ID>
+
+=== Security ===
+- No sensitive data stored, only lock metadata
+- Table should not have public access
+- Used only by Terraform backend
+
+=== Associated Buckets ===
+- fara-terraform-state-bucket (state backend)
+- Locks state for:
+  * fara-local-project-example-bucket
+  * another-fara-example-bucket

@@ -1,0 +1,33 @@
+# Local .terraform directories
+# پوشه ماژول‌ها و پرووایدرهای دانلود شده
+**/.terraform/
+
+# .tfstate files
+# فایل‌های حالت ترافرم (حاوی اطلاعات حساس و ساختار فعلی)
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+# لوگ‌های مربوط به خطاهای ترافرم
+crash.log
+crash.*.log
+
+# Exclude sensitive variables files
+# فایل‌های متغیر که معمولاً حاوی پسورد و اطلاعات حساس هستند
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI configuration file
+# تنظیمات شخصی CLI
+.terraformrc
+terraform.rc
+
+# CLI local workspace state
+# تنظیمات فضای کاری محلی
+#.terraform.lock.hcl
+# نکته: اگر می‌خواهید نسخه دقیق پرووایدرها در تیم یکسان باشد، 
+# خط بالا (.terraform.lock.hcl) را کامنت کنید تا در گیت آپلود شود.
